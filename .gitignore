@@ -1,0 +1,27 @@
+# Datos y bases de datos locales de Rubrika
+data/*.json
+data/*.sqlite3
+data/*.db
+*.sqlite3
+*.sqlite3-journal
+
+# Ruby / Bundler
+/.bundle/
+/vendor/bundle/
+*.gem
+/pkg/
+
+# Pruebas y logs
+/coverage/
+/tmp/
+*.log
+
+# Variables de entorno y secretos (útil para v1.0 / v1.2)
+.env
+.env.*
+
+# Editores y sistema operativo
+.vscode/
+*.swp
+*~
+.DS_Store
