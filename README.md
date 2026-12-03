@@ -55,18 +55,22 @@
 ```text
 Rubrika/
 ├── bin/
-│   └── rubrika              # Punto de entrada ejecutable
+│   └── rubrika               # Punto de entrada ejecutable
 ├── src/
-│   ├── rubrika.rb           # Orquestador de carga y espacio de nombres
-│   └── rubrika/
-│       ├── version.rb       # Control de versión de la aplicación
-│       └── cli/
-│           ├── app.rb       # Controlador principal de la CLI
-│           └── banner.rb    # Presentación visual y banner ASCII
-├── test/                    # Pruebas unitarias con Minitest
-├── Gemfile                  # Dependencias del proyecto
-├── mise.toml                # Versión de Ruby fijada para el entorno
-└── ROADMAP.md               # Plan de evolución por versiones
+│   ├── rubrika/               
+│   │   ├── cli/
+│   │   │   ├── app.rb        # Controlador principal de la CLI
+│   │   │   └── banner.rb     # Presentacion visual y banner ASCII
+│   │   ├── libro.rb          # Clase modelo de Libro
+│   │   └── version.rb        # Control de version de la aplicacion
+│   └── rubrika.rb            # Orquestador de carga y espacio de nombres
+├── test/
+│   └── libro_test.rb         # Pruebas unitaria para la clase Libro
+├── Gemfile                   # Dependencias del proyecto
+├── Gemfile.lock
+├── mise.toml                 # Version de Ruby fijada para el entorno
+├── README.md                 # Este archivo
+└── ROADMAP.md                # Plan de evolucion
 ```
 
 ---
