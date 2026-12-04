@@ -54,4 +54,48 @@ class LibroTest < Minitest::Test
 
     assert_equal expected_hash, @libro.to_h
   end
+
+  def test_from_h
+    %i[sin_leer leyendo abandonado terminado].each do |estado|
+      hash = {
+        titulo: '1984',
+        autor: 'George Orwell',
+        editorial: 'Penguin Random House',
+        estado: estado
+      }
+
+      libro = Rubrika::Libro.from_h(hash)
+      assert_equal '1984', libro.titulo
+      assert_equal 'George Orwell', libro.autor
+      assert_equal 'Penguin Random House', libro.editorial
+      assert_equal estado, libro.estado
+    end
+
+    libro_desde_json = Rubrika::Libro.from_h(
+      'titulo' => '1984',
+      'autor' => 'George Orwell',
+      'editorial' => 'Penguin Random House',
+      'estado' => 'leyendo'
+    )
+    assert_equal :leyendo, libro_desde_json.estado
+
+    libro_sin_estado = Rubrika::Libro.from_h(
+      titulo: '1984',
+      autor: 'George Orwell',
+      editorial: 'Penguin Random House'
+    )
+    assert_equal :sin_leer, libro_sin_estado.estado
+
+    assert_raises(ArgumentError) do
+      Rubrika::Libro.from_h(titulo: '1984', autor: 'George Orwell', editorial: '')
+    end
+
+    assert_raises(ArgumentError) do
+      Rubrika::Libro.from_h(titulo: '1984', autor: 'George Orwell', editorial: 'Penguin', estado: :invalido)
+    end
+
+    assert_raises(ArgumentError) do
+      Rubrika::Libro.from_h(['1984', 'George Orwell', 'Penguin Random House', :sin_leer])
+    end
+  end
 end
