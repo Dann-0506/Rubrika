@@ -27,5 +27,12 @@ module Rubrika
     def to_a
       @libros.map(&:to_h)
     end
+
+    def self.from_a(registros)
+      raise ArgumentError, 'Se esperaba un Array' unless registros.is_a?(Array)
+
+      libros = registros.map { |item| Libro.from_h(item) }
+      new(libros)
+    end
   end
 end
