@@ -1,17 +1,17 @@
 # Rubrika Roadmap
 
-## v0.1 - Ebla
+## v0.1 - Ebla (Completado)
 
 - Registrar libros
 - Listar libros
+- Eliminar libros
 - Cambiar el estado de un libro
-- Buscar por titulo y autor
+- Buscar por título y autor
 - Guardado en JSON
 
 ## v0.2 - Asurbanipal
 
 - Editar libros
-- Eliminar libros
 - Guardado en SQLite
 
 ## v0.3 - Alejandría
@@ -25,4 +25,4 @@
 
 ## v1.2 - Dublín
 
-- Integrar consulta de API para validacion de datos
+- Integrar consulta de API para validación de datos
