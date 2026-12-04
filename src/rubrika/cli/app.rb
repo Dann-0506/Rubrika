@@ -11,7 +11,7 @@ module Rubrika
       end
 
       def run
-        @output.puts Rubrika::CLI::Banner.display if defined?(Rubrika::CLI::Banner)
+        @output.puts Rubrika::CLI::Banner.display(output: @output) if defined?(Rubrika::CLI::Banner)
         loop do
           mostrar_menu
           opcion = leer_entrada('Elige una opción: ')
