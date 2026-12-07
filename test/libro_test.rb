@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require_relative '../src/rubrika/libro'
+require_relative "../src/rubrika"
 
 class LibroTest < Minitest::Test
   def setup

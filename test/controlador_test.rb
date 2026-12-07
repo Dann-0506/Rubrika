@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
 require "minitest/autorun"
-require_relative "../src/rubrika/controlador"
-require_relative "../src/rubrika/storage/sqlite_storage"
+require_relative "../src/rubrika"
 
 class RepositorioFalso
   def initialize

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "minitest/autorun"
-require_relative "../src/rubrika/storage/sqlite_storage"
+require_relative "../src/rubrika"
 
 class SqliteStorageTest < Minitest::Test
   def setup
