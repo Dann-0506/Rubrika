@@ -2,74 +2,59 @@
 
 module Rubrika
   class Libro
-    attr_reader :titulo, :autor, :editorial, :estado
+    ESTADOS = {
+      0 => :sin_empezar,
+      1 => :leyendo,
+      2 => :terminado,
+      3 => :abandonado
+    }.freeze
 
-    def initialize(titulo:, autor:, editorial:)
-      @titulo = normalizar_texto(titulo, campo: 'Título')
-      @autor = normalizar_texto(autor, campo: 'Autor')
-      @editorial = normalizar_texto(editorial, campo: 'Editorial')
-      @estado = :sin_leer
+    ESTADOS_POR_CODIGO = ESTADOS.invert.freeze
+
+    attr_reader :id, :titulo, :edicion, :editorial, :autores, :estado
+
+    def initialize(id: nil, titulo:, edicion: nil, editorial:, autores:, estado: 0)
+      @id = id
+      @titulo = validar_obligatorio(Normalizador.capitalizar_iniciales(titulo), campo: "título")
+      @edicion = Normalizador.capitalizar_iniciales(edicion)
+      @editorial = validar_obligatorio(Normalizador.capitalizar_iniciales(editorial), campo: "editorial")
+      @autores = validar_autores(Normalizador.normalizar_autores(autores))
+      @estado = resolver_estado(estado)
     end
 
-    def to_h
-      {
-        titulo: @titulo,
-        autor: @autor,
-        editorial: @editorial,
-        estado: @estado
-      }
-    end
+    def cambiar_estado(nuevo_estado)
+      destino = resolver_estado(nuevo_estado)
 
-    def empezar_a_leer
-      @estado = :leyendo
-    end
-
-    def abandonar
-      @estado = :abandonado
-    end
-
-    def terminar
-      @estado = :terminado
-    end
-
-    def self.from_h(hash)
-      raise ArgumentError, 'Se esperaba un Hash' unless hash.is_a?(Hash)
-
-      datos = hash.transform_keys(&:to_sym)
-      libro = new(
-        titulo: datos[:titulo],
-        autor: datos[:autor],
-        editorial: datos[:editorial]
-      )
-
-      restaurar_estado(libro, datos[:estado])
-      libro
-    end
-
-    def self.restaurar_estado(libro, estado)
-      estado_normalizado = (estado || :sin_leer).to_sym
-
-      case estado_normalizado
-      when :sin_leer
-        libro.instance_variable_set(:@estado, :sin_leer)
-      when :leyendo
-        libro.instance_variable_set(:@estado, :leyendo)
-      when :abandonado
-        libro.instance_variable_set(:@estado, :abandonado)
-      when :terminado
-        libro.instance_variable_set(:@estado, :terminado)
-      else
-        raise ArgumentError, "Estado desconocido: #{estado}"
+      if @estado != :sin_empezar && destino == :sin_empezar
+        raise ArgumentError, "Un libro ya iniciado no puede volver a estado sin empezar"
       end
+
+      @estado = destino
+    end
+
+    def estado_codigo
+      ESTADOS_POR_CODIGO.fetch(@estado)
     end
 
     private
 
-    def normalizar_texto(param, campo:)
-      limpio = param.strip
-      raise ArgumentError, "#{campo} no puede estar vacío" if limpio.empty?
+    def resolver_estado(estado)
+      return ESTADOS.fetch(estado) if ESTADOS.key?(estado)
+      return estado if ESTADOS.value?(estado)
 
-      limpio
+      raise ArgumentError, "Estado de lectura no valido: #{estado.inspect}"
+    end
+
+    def validar_obligatorio(valor, campo:)
+      raise ArgumentError, "El campo #{campo} no puede estar vacío" if valor.nil? || valor.empty?
+
+      valor
+    end
+
+    def validar_autores(lista)
+      raise ArgumentError, "El libro debe tener al menos un autor" if lista.empty?
+
+      lista
     end
   end
 end

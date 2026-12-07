@@ -1,25 +1,22 @@
 # frozen_string_literal: true
 
-require 'minitest/autorun'
-require 'stringio'
-require 'tempfile'
-require_relative '../src/rubrika'
+require "minitest/autorun"
+require "stringio"
+require_relative "../src/rubrika"
 
 class CliAppTest < Minitest::Test
   def setup
-    @tmpfile = Tempfile.new(['rubrika_cli_test', '.json'])
-    @store = Rubrika::Storage::JsonStore.new(path: @tmpfile.path)
+    @controlador = Rubrika::Controlador.new(ruta_bd: ":memory:")
     @output = StringIO.new
   end
 
   def teardown
-    @tmpfile.close
-    @tmpfile.unlink
+    @controlador.cerrar_db
   end
 
   def construir_app(entrada)
     Rubrika::CLI::App.new(
-      store: @store,
+      controlador: @controlador,
       input: StringIO.new(entrada),
       output: @output
     )
@@ -29,81 +26,116 @@ class CliAppTest < Minitest::Test
     app = construir_app("1\n0\n")
     app.run
 
-    assert_includes @output.string, 'No hay libros registrados.'
-    assert_includes @output.string, '¡Hasta pronto!'
-    assert_empty @store.cargar_datos
+    assert_includes @output.string, "No hay libros registrados."
+    assert_includes @output.string, "¡Hasta pronto!"
   end
 
-  def test_agregar_libro_y_persistir_en_json
-    entrada = "2\n1984\nGeorge Orwell\nDebolsillo\n1\n0\n"
+  def test_agregar_libro_con_multiples_participantes_y_persistir
+    entrada = [
+      "2",                     # Agregar libro
+      "1984",                  # Título
+      "Primera edición",       # Edición
+      "Penguin Random House",  # Editorial
+      "George Orwell",         # Participante 1: nombre
+      "Autor",                 # Participante 1: rol
+      "",                      # Participante 1: detalle_rol (vacío)
+      "s",                     # ¿Agregar otro participante?
+      "Umberto Eco",           # Participante 2: nombre
+      "Colaborador",           # Participante 2: rol
+      "Prólogo",               # Participante 2: detalle_rol
+      "n",                     # ¿Agregar otro participante?
+      "1",                     # Listar libros
+      "0"                      # Salir
+    ].join("\n") + "\n"
+
     app = construir_app(entrada)
     app.run
 
-    assert_includes @output.string, 'Libro agregado y guardado.'
-    assert_includes @output.string, '1984 — George Orwell (Debolsillo) [sin_leer]'
-
-    datos_guardados = @store.cargar_datos
-    assert_equal 1, datos_guardados.size
-    assert_equal '1984', datos_guardados.first[:titulo]
-    assert_equal 'George Orwell', datos_guardados.first[:autor]
-    assert_equal 'Debolsillo', datos_guardados.first[:editorial]
-    assert_equal 'sin_leer', datos_guardados.first[:estado]
+    assert_includes @output.string, "Libro registrado:"
+    assert_includes @output.string,
+                    "1. 1984 [Primera Edición] — George Orwell (Autor), Umberto Eco (Colaborador - Prólogo) | Penguin Random House | Estado: sin_empezar"
   end
 
   def test_agregar_libro_invalido_muestra_error_sin_romper_flujo
-    entrada = "2\n   \nGeorge Orwell\nDebolsillo\n0\n"
+    entrada = [
+      "2",             # Agregar libro
+      "   ",           # Título vacío (inválido)
+      "",              # Edición
+      "Debolsillo",    # Editorial
+      "George Orwell", # Participante: nombre
+      "Autor",         # Participante: rol
+      "",              # Participante: detalle_rol
+      "n",             # No agregar más
+      "0"              # Salir
+    ].join("\n") + "\n"
+
     app = construir_app(entrada)
     app.run
 
-    assert_includes @output.string, 'Error al agregar libro:'
-    assert_includes @output.string, '¡Hasta pronto!'
-    assert_empty @store.cargar_datos
+    assert_includes @output.string, "Error al registrar libro:"
+    assert_includes @output.string, "¡Hasta pronto!"
+  end
+
+  def test_buscar_por_titulo_y_autor
+    @controlador.registrar(
+      titulo: "Noches Blancas",
+      editorial: "Nórdica Libros",
+      autores: [{ nombre: "Fiódor Dostoievski", rol: "Autor" }]
+    )
+
+    entrada = [
+      "3", "Noches",       # Buscar por título
+      "4", "Dostoievski",  # Buscar por autor
+      "3", "Inexistente",  # Búsqueda sin resultados
+      "0"                  # Salir
+    ].join("\n") + "\n"
+
+    app = construir_app(entrada)
+    app.run
+
+    assert_includes @output.string, "1. Noches Blancas — Fiódor Dostoievski (Autor) | Nórdica Libros | Estado: sin_empezar"
+    assert_includes @output.string, "No se encontraron libros con ese título"
   end
 
   def test_cambiar_estado_de_libro
-    @store.guardar_datos([
-      {
-        titulo: 'Fahrenheit 451',
-        autor: 'Ray Bradbury',
-        editorial: 'De Bolsillo',
-        estado: 'sin_leer'
-      }
-    ])
+    @controlador.registrar(
+      titulo: "Fahrenheit 451",
+      editorial: "Debolsillo",
+      autores: [{ nombre: "Ray Bradbury", rol: "Autor" }]
+    )
 
-    entrada = "5\n1\n1\n0\n"
-    app = construir_app(entrada)
+    app = construir_app("5\n1\n1\n0\n")
     app.run
 
-    assert_includes @output.string, 'Estado actualizado y guardado.'
-    datos_guardados = @store.cargar_datos
-    assert_equal 'leyendo', datos_guardados.first[:estado]
+    assert_includes @output.string, "Estado actualizado:"
   end
 
-  def test_eliminar_libro
-    @store.guardar_datos([
-      {
-        titulo: 'Noches Blancas',
-        autor: 'Fiodor Dostoyevski',
-        editorial: 'Nordica Libros',
-        estado: 'sin_leer'
-      }
-    ])
+  def test_eliminar_libro_usa_numeracion_visual_independiente_del_id
+    primero = @controlador.registrar(
+      titulo: "Libro Uno",
+      editorial: "Editorial A",
+      autores: [{ nombre: "Autor A", rol: "Autor" }]
+    )[:data]
+    @controlador.registrar(
+      titulo: "Libro Dos",
+      editorial: "Editorial B",
+      autores: [{ nombre: "Autor B", rol: "Autor" }]
+    )
 
-    entrada = "6\n1\n1\n0\n"
-    app = construir_app(entrada)
+    @controlador.eliminar(id: primero.id)
+
+    app = construir_app("6\n1\n1\n0\n")
     app.run
 
-    assert_includes @output.string, 'Libro eliminado y guardado.'
-    assert_includes @output.string, 'No hay libros registrados.'
-    assert_empty @store.cargar_datos
+    assert_includes @output.string, "Libro eliminado correctamente"
+    assert_includes @output.string, "No hay libros registrados."
   end
 
   def test_opcion_invalida_en_menu
-    entrada = "99\n0\n"
-    app = construir_app(entrada)
+    app = construir_app("99\n0\n")
     app.run
 
-    assert_includes @output.string, 'Opción no válida.'
-    assert_includes @output.string, '¡Hasta pronto!'
+    assert_includes @output.string, "Opción no válida."
+    assert_includes @output.string, "¡Hasta pronto!"
   end
 end

@@ -3,32 +3,38 @@
 module Rubrika
   module CLI
     class App
-      def initialize(store: Rubrika::Storage::JsonStore.new, input: $stdin, output: $stdout)
-        @store = store
+      ESTADOS_MENU = {
+        "1" => :leyendo,
+        "2" => :terminado,
+        "3" => :abandonado
+      }.freeze
+
+      def initialize(controlador: Rubrika::Controlador.new, input: $stdin, output: $stdout)
+        @controlador = controlador
         @input = input
         @output = output
-        @biblioteca = Rubrika::Biblioteca.from_a(@store.cargar_datos)
       end
 
       def run
-        @output.puts Rubrika::CLI::Banner.display(output: @output) if defined?(Rubrika::CLI::Banner)
+        Banner.display(output: @output)
+
         loop do
           mostrar_menu
-          opcion = leer_entrada('Elige una opción: ')
+          opcion = leer_entrada("Elige una opción: ")
 
           case opcion
-          when '1' then listar_libros
-          when '2' then agregar_libro
-          when '3' then buscar_por_titulo
-          when '4' then buscar_por_autor
-          when '5' then cambiar_estado_libro
-          when '6' then eliminar_libro
-          when '0'
-            @store.guardar_datos(@biblioteca.to_a)
-            @output.puts '¡Hasta pronto!'
+          when "1" then listar_libros
+          when "2" then agregar_libro
+          when "3" then buscar_por_titulo
+          when "4" then buscar_por_autor
+          when "5" then cambiar_estado_libro
+          when "6" then eliminar_libro
+          when "0"
+            @controlador.cerrar_db
+            @output.puts "¡Hasta pronto!"
             break
           else
-            @output.puts 'Opción no válida.'
+            @output.puts "Opción no válida."
           end
         end
       end
@@ -36,14 +42,14 @@ module Rubrika
       private
 
       def mostrar_menu
-        @output.puts "\n--- Rubrika (v0.1 - Ebla) ---"
-        @output.puts '1. Listar libros'
-        @output.puts '2. Agregar libro'
-        @output.puts '3. Buscar por título'
-        @output.puts '4. Buscar por autor'
-        @output.puts '5. Cambiar estado de lectura'
-        @output.puts '6. Eliminar libro'
-        @output.puts '0. Guardar y salir'
+        @output.puts "--- Rubrika (v0.2.0 - Asurbanipal) ---"
+        @output.puts "1. Listar libros"
+        @output.puts "2. Agregar libro"
+        @output.puts "3. Buscar por título"
+        @output.puts "4. Buscar por autor"
+        @output.puts "5. Cambiar estado de lectura"
+        @output.puts "6. Eliminar libro"
+        @output.puts "0. Salir"
       end
 
       def leer_entrada(prompt)
@@ -51,90 +57,167 @@ module Rubrika
         @input.gets&.strip.to_s
       end
 
+      def leer_opcional(prompt)
+        valor = leer_entrada(prompt)
+        valor.empty? ? nil : valor
+      end
+
+      def leer_autores
+        autores = []
+
+        loop do
+          nombre = leer_entrada("Nombre del participante: ")
+          rol = leer_entrada("Rol (Autor, Traductor, Ilustrador, Colaborador): ")
+          detalle_rol = leer_opcional("Detalle del rol (opcional): ")
+
+          autor = { nombre: nombre, rol: rol }
+          autor[:detalle_rol] = detalle_rol if detalle_rol
+          autores << autor
+
+          continuar = leer_entrada("¿Agregar otro participante? (s/N): ").downcase
+          break unless %w[s si sí].include?(continuar)
+        end
+
+        autores
+      end
+
       def listar_libros
-        if @biblioteca.libros.empty?
-          @output.puts 'No hay libros registrados.'
+        libros = obtener_libros_registrados
+        return if libros.nil?
+
+        if libros.empty?
+          @output.puts "No hay libros registrados."
           return
         end
 
-        @biblioteca.libros.each_with_index do |libro, idx|
-          @output.puts "#{idx + 1}. #{libro.titulo} — #{libro.autor} (#{libro.editorial}) [#{libro.estado}]"
-        end
+        imprimir_lista_numerada(libros)
       end
 
       def agregar_libro
-        titulo = leer_entrada('Título: ')
-        autor = leer_entrada('Autor: ')
-        editorial = leer_entrada('Editorial: ')
+        titulo = leer_entrada("Título: ")
+        edicion = leer_opcional("Edición (opcional): ")
+        editorial = leer_entrada("Editorial: ")
+        autores = leer_autores
 
-        libro = Rubrika::Libro.new(titulo: titulo, autor: autor, editorial: editorial)
-        @biblioteca.agregar_libro(libro)
-        @store.guardar_datos(@biblioteca.to_a)
-        @output.puts 'Libro agregado y guardado.'
-      rescue ArgumentError => e
-        @output.puts "Error al agregar libro: #{e.message}"
+        res = @controlador.registrar(
+          titulo: titulo,
+          edicion: edicion,
+          editorial: editorial,
+          autores: autores
+        )
+
+        if res[:ok]
+          @output.puts "Libro registrado: #{formatear_libro(res[:data])}"
+        else
+          @output.puts "Error al registrar libro: #{res[:message]}"
+        end
       end
 
       def buscar_por_titulo
-        termino = leer_entrada('Título a buscar: ')
-        imprimir_resultados(@biblioteca.buscar_libros_por_titulo(termino))
+        termino = leer_entrada("Título a buscar: ")
+        res = @controlador.buscar_por_titulo(titulo: termino)
+        imprimir_resultado_busqueda(res)
       end
 
       def buscar_por_autor
-        termino = leer_entrada('Autor a buscar: ')
-        imprimir_resultados(@biblioteca.buscar_libros_por_autor(termino))
-      end
-
-      def imprimir_resultados(libros)
-        if libros.empty?
-          @output.puts 'Sin coincidencias.'
-          return
-        end
-
-        libros.each do |libro|
-          @output.puts "- #{libro.titulo} | #{libro.autor} | #{libro.estado}"
-        end
+        termino = leer_entrada("Autor a buscar: ")
+        res = @controlador.buscar_por_autor(autor: termino)
+        imprimir_resultado_busqueda(res)
       end
 
       def cambiar_estado_libro
-        listar_libros
-        return if @biblioteca.libros.empty?
+        libros = obtener_libros_registrados
+        return if libros.nil?
 
-        indice = leer_entrada('Número de libro: ').to_i - 1
-        libro = @biblioteca.libros[indice]
+        if libros.empty?
+          @output.puts "No hay libros registrados."
+          return
+        end
+
+        libro = seleccionar_libro(libros, prompt: "Número de libro: ")
         unless libro
-          @output.puts 'Libro no encontrado.'
+          @output.puts "Selección no válida."
           return
         end
 
-        @output.puts 'Estado: 1) Leyendo  2) Abandonado  3) Terminado'
-        case leer_entrada('Elige estado: ')
-        when '1' then libro.empezar_a_leer
-        when '2' then libro.abandonar
-        when '3' then libro.terminar
+        @output.puts "Estado: 1) Leyendo  2) Terminado  3) Abandonado"
+        estado_nuevo = ESTADOS_MENU[leer_entrada("Elige estado: ")]
+        unless estado_nuevo
+          @output.puts "Estado no válido."
+          return
+        end
+
+        res = @controlador.actualizar_estado(id: libro.id, estado_nuevo: estado_nuevo)
+        if res[:ok]
+          @output.puts "Estado actualizado: #{formatear_libro(res[:data])}"
         else
-          @output.puts 'Estado no válido.'
-          return
+          @output.puts res[:message]
         end
-
-        @store.guardar_datos(@biblioteca.to_a)
-        @output.puts 'Estado actualizado y guardado.'
       end
 
       def eliminar_libro
-        listar_libros
-        return if @biblioteca.libros.empty?
+        libros = obtener_libros_registrados
+        return if libros.nil?
 
-        indice = leer_entrada('Número de libro a eliminar: ').to_i - 1
-        libro = @biblioteca.libros[indice]
-        unless libro
-          @output.puts 'Libro no encontrado.'
+        if libros.empty?
+          @output.puts "No hay libros registrados."
           return
         end
 
-        @biblioteca.eliminar_libro(libro)
-        @store.guardar_datos(@biblioteca.to_a)
-        @output.puts 'Libro eliminado y guardado.'
+        libro = seleccionar_libro(libros, prompt: "Número de libro a eliminar: ")
+        unless libro
+          @output.puts "Selección no válida."
+          return
+        end
+
+        res = @controlador.eliminar(id: libro.id)
+        @output.puts res[:message]
+      end
+
+      def obtener_libros_registrados
+        res = @controlador.listar
+        unless res[:ok]
+          @output.puts "Error: #{res[:message]}"
+          return nil
+        end
+
+        res[:data]
+      end
+
+      def imprimir_resultado_busqueda(res)
+        unless res[:ok]
+          @output.puts res[:message]
+          return
+        end
+
+        imprimir_lista_numerada(res[:data])
+      end
+
+      def imprimir_lista_numerada(libros)
+        libros.each_with_index do |libro, indice|
+          @output.puts "#{indice + 1}. #{formatear_libro(libro)}"
+        end
+      end
+
+      def seleccionar_libro(libros, prompt:)
+        imprimir_lista_numerada(libros)
+        entrada = leer_entrada(prompt)
+        return nil unless entrada.match?(/\A\d+\z/)
+
+        indice = entrada.to_i - 1
+        return nil if indice.negative?
+
+        libros[indice]
+      end
+
+      def formatear_libro(libro)
+        autores_texto = libro.autores.map do |a|
+          extra = a[:detalle_rol] ? " - #{a[:detalle_rol]}" : ""
+          "#{a[:nombre]} (#{a[:rol]}#{extra})"
+        end.join(", ")
+
+        edicion_texto = libro.edicion ? " [#{libro.edicion}]" : ""
+        "#{libro.titulo}#{edicion_texto} — #{autores_texto} | #{libro.editorial} | Estado: #{libro.estado}"
       end
     end
   end

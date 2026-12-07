@@ -5,3 +5,5 @@ source "https://rubygems.org"
 group :test do
   gem "minitest"
 end
+
+gem "sqlite3", "~> 2.10"
