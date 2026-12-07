@@ -15,12 +15,12 @@ module Rubrika
 
     attr_reader :id, :titulo, :edicion, :editorial, :autores, :estado
 
-    def initialize(id: nil, titulo:, edicion: nil, editorial:, autores: [], estado: 0)
+    def initialize(id: nil, titulo:, edicion: nil, editorial:, autores:, estado: 0)
       @id = id
       @titulo = validar_obligatorio(Normalizador.capitalizar_iniciales(titulo), campo: "título")
       @edicion = Normalizador.capitalizar_iniciales(edicion)
       @editorial = validar_obligatorio(Normalizador.capitalizar_iniciales(editorial), campo: "editorial")
-      @autores = Normalizador.normalizar_autores(autores)
+      @autores = validar_autores(Normalizador.normalizar_autores(autores))
       @estado = resolver_estado(estado)
     end
 
@@ -45,6 +45,12 @@ module Rubrika
       raise ArgumentError, "El campo #{campo} no puede estar vacío" if valor.nil? || valor.empty?
 
       valor
+    end
+
+    def validar_autores(lista)
+      raise ArgumentError, "El libro debe tener al menos un autor" if lista.empty?
+
+      lista
     end
   end
 end
