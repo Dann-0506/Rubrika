@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "libro"
-
 module Rubrika
   class Repositorio
     def initialize(storage)

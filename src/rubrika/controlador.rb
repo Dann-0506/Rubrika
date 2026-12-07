@@ -1,10 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "libro"
-require_relative "repositorio"
-require_relative "storage/sqlite_storage"
-require_relative "normalizador"
-
 module Rubrika
   class Controlador
     

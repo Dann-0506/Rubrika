@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "normalizador"
-
 module Rubrika
   class Libro
     ESTADOS = {
@@ -25,7 +23,13 @@ module Rubrika
     end
 
     def cambiar_estado(nuevo_estado)
-      @estado = resolver_estado(nuevo_estado)
+      destino = resolver_estado(nuevo_estado)
+
+      if @estado != :sin_empezar && destino == :sin_empezar
+        raise ArgumentError, "Un libro ya iniciado no puede volver a estado sin empezar"
+      end
+
+      @estado = destino
     end
 
     def estado_codigo
