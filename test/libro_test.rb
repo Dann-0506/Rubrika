@@ -5,97 +5,104 @@ require_relative '../src/rubrika/libro'
 
 class LibroTest < Minitest::Test
   def setup
-    @libro = Rubrika::Libro.new(
-      titulo: '1984     ',
-      autor: '  George Orwell',
-      editorial: 'Penguin Random House'
+    @libro_bd = Rubrika::Libro.new(
+      id: 1,
+      titulo: "1984",
+      edicion: "Primera edición",
+      editorial: "Penguin Random House",
+      autores: [
+        {
+          nombre: "George Orwell",
+          rol: "Autor"
+        },
+        {
+          nombre: "Umberto Eco",
+          rol: "Colaborador",
+          detalle_rol: "Prólogo"
+        },
+        {
+          nombre: "Thomas Pynchon",
+          rol: "Colaborador",
+          detalle_rol: "Epílogo"
+        },
+        {
+          nombre: "Miguel Temprano García",
+          rol: "Traductor"
+        }
+      ],
+      estado: 0
+    )
+    @libro_app = Rubrika::Libro.new(
+      titulo: "Noches Blancas",
+      edicion: "Primera edición",
+      editorial: "Nórdica Libros",
+      autores: [
+        {
+          nombre: "Fiódor Dostoievski",
+          rol: "Autor"
+        },
+        {
+          nombre: "Nicolai Troshinsky",
+          rol: "Ilustrador"
+        },
+        {
+          nombre: "Marta Sánchez-Nieves",
+          rol: "Traductor"
+        }
+      ],
+      estado: :leyendo
     )
   end
 
-  def test_inicializacion_y_normalizacion
-    assert_equal '1984', @libro.titulo
-    assert_equal 'George Orwell', @libro.autor
-    assert_equal 'Penguin Random House', @libro.editorial
-    assert_equal :sin_leer, @libro.estado
+  def test_atributos_y_estado_desde_bd
+    assert_equal 1, @libro_bd.id
+    assert_equal "1984", @libro_bd.titulo
+    assert_equal "Primera Edición", @libro_bd.edicion
+    assert_equal "Penguin Random House", @libro_bd.editorial
+    assert_equal :sin_empezar, @libro_bd.estado
+    assert_equal 0, @libro_bd.estado_codigo
+    assert_equal 4, @libro_bd.autores.size
   end
 
-  def test_normalizar_texto_raise_argument_error
-    assert_raises(ArgumentError) do
-      Rubrika::Libro.new(titulo: '', autor: 'George Orwell', editorial: 'Penguin Random House')
-    end
+  def test_atributos_y_normalizacion_desde_app
+    assert_nil @libro_app.id
+    assert_equal "Noches Blancas", @libro_app.titulo
+    assert_equal "Primera Edición", @libro_app.edicion
+    assert_equal "Nórdica Libros", @libro_app.editorial
+    assert_equal :leyendo, @libro_app.estado
+    assert_equal 1, @libro_app.estado_codigo
 
-    assert_raises(ArgumentError) do
-      Rubrika::Libro.new(titulo: '1984', autor: '', editorial: 'Penguin Random House')
-    end
-
-    assert_raises(ArgumentError) do
-      Rubrika::Libro.new(titulo: '1984', autor: 'George Orwell', editorial: '')
-    end
-  end
-
-  def test_transiciones_de_estado
-    @libro.empezar_a_leer
-    assert_equal :leyendo, @libro.estado
-
-    @libro.abandonar
-    assert_equal :abandonado, @libro.estado
-
-    @libro.terminar
-    assert_equal :terminado, @libro.estado
-  end
-
-  def test_to_h
-    expected_hash = {
-      titulo: '1984',
-      autor: 'George Orwell',
-      editorial: 'Penguin Random House',
-      estado: :sin_leer
-    }
-
-    assert_equal expected_hash, @libro.to_h
-  end
-
-  def test_from_h
-    %i[sin_leer leyendo abandonado terminado].each do |estado|
-      hash = {
-        titulo: '1984',
-        autor: 'George Orwell',
-        editorial: 'Penguin Random House',
-        estado: estado
-      }
-
-      libro = Rubrika::Libro.from_h(hash)
-      assert_equal '1984', libro.titulo
-      assert_equal 'George Orwell', libro.autor
-      assert_equal 'Penguin Random House', libro.editorial
-      assert_equal estado, libro.estado
-    end
-
-    libro_desde_json = Rubrika::Libro.from_h(
-      'titulo' => '1984',
-      'autor' => 'George Orwell',
-      'editorial' => 'Penguin Random House',
-      'estado' => 'leyendo'
+    assert_equal(
+      [
+        { nombre: "Fiódor Dostoievski", rol: "Autor" },
+        { nombre: "Nicolai Troshinsky", rol: "Ilustrador" },
+        { nombre: "Marta Sánchez-Nieves", rol: "Traductor" }
+      ],
+      @libro_app.autores
     )
-    assert_equal :leyendo, libro_desde_json.estado
+  end
 
-    libro_sin_estado = Rubrika::Libro.from_h(
-      titulo: '1984',
-      autor: 'George Orwell',
-      editorial: 'Penguin Random House'
-    )
-    assert_equal :sin_leer, libro_sin_estado.estado
+  def test_cambiar_estado_actualiza_simbolo_y_codigo
+    @libro_app.cambiar_estado(:terminado)
+    assert_equal :terminado, @libro_app.estado
+    assert_equal 2, @libro_app.estado_codigo
 
+    @libro_app.cambiar_estado(3)
+    assert_equal :abandonado, @libro_app.estado
+    assert_equal 3, @libro_app.estado_codigo
+  end
+
+  def test_validaciones_basicas
     assert_raises(ArgumentError) do
-      Rubrika::Libro.from_h(titulo: '1984', autor: 'George Orwell', editorial: '')
+      Rubrika::Libro.new(titulo: "   ", editorial: "Nórdica Libros")
     end
 
     assert_raises(ArgumentError) do
-      Rubrika::Libro.from_h(titulo: '1984', autor: 'George Orwell', editorial: 'Penguin', estado: :invalido)
+      Rubrika::Libro.new(titulo: "1984", editorial: "")
     end
 
     assert_raises(ArgumentError) do
-      Rubrika::Libro.from_h(['1984', 'George Orwell', 'Penguin Random House', :sin_leer])
+      @libro_app.cambiar_estado(:inexistente)
     end
   end
 end
