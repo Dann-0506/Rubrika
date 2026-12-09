@@ -28,7 +28,8 @@ module Rubrika
           when "3" then buscar_por_titulo
           when "4" then buscar_por_autor
           when "5" then cambiar_estado_libro
-          when "6" then eliminar_libro
+          when "6" then editar_libro
+          when "7" then eliminar_libro
           when "0"
             @controlador.cerrar_db
             @output.puts "¡Hasta pronto!"
@@ -48,7 +49,8 @@ module Rubrika
         @output.puts "3. Buscar por título"
         @output.puts "4. Buscar por autor"
         @output.puts "5. Cambiar estado de lectura"
-        @output.puts "6. Eliminar libro"
+        @output.puts "6. Editar libro"
+        @output.puts "7. Eliminar libro"
         @output.puts "0. Salir"
       end
 
@@ -152,6 +154,50 @@ module Rubrika
           @output.puts "Estado actualizado: #{formatear_libro(res[:data])}"
         else
           @output.puts res[:message]
+        end
+      end
+
+      def editar_libro
+        libros = obtener_libros_registrados
+        return if libros.nil? || libros.empty?
+
+        libro = seleccionar_libro(libros, prompt: "Número de libro a editar: ")
+        unless libro
+          @output.puts "Selección no válida."
+          return
+        end
+
+        titulo_entrada = leer_opcional("Título (#{libro.titulo} — Enter para mantener): ")
+        edicion_actual = libro.edicion || "ninguna"
+        edicion_entrada = leer_opcional("Edición (#{edicion_actual} — Enter para mantener, '-' para quitar): ")
+        editorial_entrada = leer_opcional("Editorial (#{libro.editorial} — Enter para mantener): ")
+
+        autores =
+          if %w[s si sí].include?(leer_entrada("¿Modificar participantes? (s/N): ").downcase)
+            leer_autores
+          else
+            libro.autores
+          end
+
+        edicion_final =
+          case edicion_entrada
+          when nil then libro.edicion
+          when "-" then nil
+          else edicion_entrada
+          end
+
+        res = @controlador.editar(
+          id: libro.id,
+          titulo: titulo_entrada || libro.titulo,
+          edicion: edicion_final,
+          editorial: editorial_entrada || libro.editorial,
+          autores: autores
+        )
+
+        if res[:ok]
+          @output.puts "Libro actualizado: #{formatear_libro(res[:data])}"
+        else
+          @output.puts "Error al editar libro: #{res[:message]}"
         end
       end
 
