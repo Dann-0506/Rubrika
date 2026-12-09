@@ -17,7 +17,7 @@ Este documento describe la evolucion planificada de **Rubrika**, desde una aplic
 
 ---
 
-## v0.2.0 - Asurbanipal (En proceso)
+## v0.2.0 - Asurbanipal (Completado)
 
 **Objetivo para el proyecto:** Consolidar un modelo por capas, siguiendo el patron MVC, migrando el almacenamiento a una base de datos relacional ligera.
 
