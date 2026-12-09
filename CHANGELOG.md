@@ -4,6 +4,26 @@ Todos los cambios relevantes de **Rubrika** se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.2.0] - Asurbanipal - 20206-12-09
+
+### Added
+
+- Almacenamiento relacional con SQLite mediante `Rubrika::Storage::SqliteStorage` (`PRAGMA foreign_keys = ON`, `busy_timeout`, `journal_mode = WAL` y migraciones con `user_version`).
+- Capa de persistencia con `Rubrika::Repositorio` para transacciones atómicas, gestión de editoriales y múltiples participantes (`autor_libros` con `nombre`, `rol` y `detalle_rol` opcional) e hidratación de objetos `Libro`.
+- Capa de aplicación con `Rubrika::Controlador` devolviendo respuestas estructuradas (`{ ok: true, data: ... }` o `{ ok: false, message: ... }`).
+- Módulo `Rubrika::Normalizador` para limpieza de espacios, capitalización de iniciales y normalización de participantes.
+- Soporte para edición selectiva de libros (`titulo`, `edicion`, `editorial` y `autores`) mediante `Rubrika::Libro#editar` y flujo interactivo en `Rubrika::CLI::App` sin modificar el estado.
+- Pruebas en Minitest para `SqliteStorage`, `Repositorio`, `Controlador`, `Libro` y `CLI::App` con bases en `:memory:`.
+
+### Changed
+
+- Actualizado `Rubrika::Libro` con `edicion` opcional, colección de múltiples participantes (`autores`), estados `:sin_empezar`, `:leyendo`, `:terminado` y `:abandonado`, y bloqueo para volver a `:sin_empezar` una vez iniciado el libro.
+- Migrada `Rubrika::CLI::App` para operar exclusivamente a través de `Rubrika::Controlador` y separar la numeración visual en pantalla (`1..N`) del `id` interno de la base de datos.
+
+### Removed
+
+- Eliminada la persistencia en JSON (`JsonStore`) y la clase `Rubrika::Biblioteca` en favor de `SqliteStorage` y `Repositorio`.
+
 ## [0.1.0] - Ebla - 2026-12-04
 
 ### Added
