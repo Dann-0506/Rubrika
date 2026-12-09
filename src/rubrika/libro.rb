@@ -2,6 +2,8 @@
 
 module Rubrika
   class Libro
+    SIN_CAMBIO = Object.new.freeze
+
     ESTADOS = {
       0 => :sin_empezar,
       1 => :leyendo,
@@ -34,6 +36,31 @@ module Rubrika
 
     def estado_codigo
       ESTADOS_POR_CODIGO.fetch(@estado)
+    end
+
+    def editar(titulo: SIN_CAMBIO, edicion: SIN_CAMBIO, editorial: SIN_CAMBIO, autores: SIN_CAMBIO)
+      nuevo_titulo =
+        if titulo.equal?(SIN_CAMBIO)
+          @titulo
+        else
+          validar_obligatorio(Normalizador.capitalizar_iniciales(titulo), campo: "título")
+        end
+      nueva_edicion =
+        edicion.equal?(SIN_CAMBIO) ? @edicion : Normalizador.capitalizar_iniciales(edicion)
+      nueva_editorial =
+        if editorial.equal?(SIN_CAMBIO)
+          @editorial
+        else
+          validar_obligatorio(Normalizador.capitalizar_iniciales(editorial), campo: "editorial")
+        end
+      nuevos_autores =
+        autores.equal?(SIN_CAMBIO) ? @autores : validar_autores(Normalizador.normalizar_autores(autores))
+
+      @titulo = nuevo_titulo
+      @edicion = nueva_edicion
+      @editorial = nueva_editorial
+      @autores = nuevos_autores
+      self
     end
 
     private

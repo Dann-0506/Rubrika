@@ -124,7 +124,7 @@ class CliAppTest < Minitest::Test
 
     @controlador.eliminar(id: primero.id)
 
-    app = construir_app("6\n1\n1\n0\n")
+    app = construir_app("7\n1\n1\n0\n")
     app.run
 
     assert_includes @output.string, "Libro eliminado correctamente"
@@ -137,5 +137,28 @@ class CliAppTest < Minitest::Test
 
     assert_includes @output.string, "Opción no válida."
     assert_includes @output.string, "¡Hasta pronto!"
+  end
+
+  def test_editar_libro_por_numeracion_visual_y_mantener_campos
+    @controlador.registrar(
+      titulo: "Libro Uno",
+      editorial: "Editorial A",
+      autores: [{ nombre: "Autor A", rol: "Autor" }]
+    )
+    segundo = @controlador.registrar(
+      titulo: "Libro Dos",
+      edicion: "1ª edición",
+      editorial: "Editorial B",
+      autores: [{ nombre: "Autor B", rol: "Autor" }]
+    )[:data]
+
+    @controlador.eliminar(id: segundo.id - 1)
+
+    entrada = ["6", "1", "", "-", "Editorial C", "n", "1", "0"].join("\n") + "\n"
+    app = construir_app(entrada)
+    app.run
+
+    assert_includes @output.string, "Libro actualizado:"
+    assert_includes @output.string, "1. Libro Dos — Autor B (Autor) | Editorial C | Estado: sin_empezar"
   end
 end

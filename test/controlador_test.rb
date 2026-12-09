@@ -150,4 +150,39 @@ class ControladorTest < Minitest::Test
     assert_equal 1, res[:data].id
     assert_nil ctrl_aislado.cerrar_db
   end
+
+  def test_editar_libro_persiste_cambios_y_mantiene_estado
+    creado = @controlador.registrar(
+      titulo: "Fahrenheit 451",
+      edicion: "Primera edición",
+      editorial: "Debolsillo",
+      autores: [{ nombre: "Ray Bradbury", rol: "Autor" }]
+    )[:data]
+    @controlador.actualizar_estado(id: creado.id, estado_nuevo: :terminado)
+
+    res = @controlador.editar(
+      id: creado.id,
+      titulo: "Fahrenheit 451",
+      edicion: "Edición ilustrada",
+      editorial: "Minotauro",
+      autores: [
+        { nombre: "Ray Bradbury", rol: "Autor" },
+        { nombre: "Joe Mugnaini", rol: "Ilustrador" }
+      ]
+    )
+
+    assert res[:ok]
+    assert_equal "Edición Ilustrada", res[:data].edicion
+    assert_equal "Minotauro", res[:data].editorial
+    assert_equal 2, res[:data].autores.size
+    assert_equal :terminado, res[:data].estado
+
+    no_existe = @controlador.editar(id: 9999, titulo: "Otro")
+    refute no_existe[:ok]
+    assert_equal "Libro no encontrado", no_existe[:message]
+
+    invalido = @controlador.editar(id: creado.id, titulo: "   ")
+    refute invalido[:ok]
+    refute_empty invalido[:message]
+  end
 end

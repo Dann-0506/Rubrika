@@ -105,4 +105,54 @@ class LibroTest < Minitest::Test
       @libro_app.cambiar_estado(:inexistente)
     end
   end
+
+  def test_editar_parcialmente_conserva_estado_y_normaliza
+  libro = Rubrika::Libro.new(
+    id: 1,
+    titulo: "1984",
+    edicion: "Primera edición",
+    editorial: "Penguin Random House",
+    autores: [{ nombre: "George Orwell", rol: "Autor" }],
+    estado: :leyendo
+  )
+
+  libro.editar(titulo: "  reb Rebelión en la granja  ", editorial: "  debolsillo ")
+
+  assert_equal "Reb Rebelión En La Granja", libro.titulo
+  assert_equal "Primera Edición", libro.edicion
+  assert_equal "Debolsillo", libro.editorial
+  assert_equal [{ nombre: "George Orwell", rol: "Autor" }], libro.autores
+  assert_equal :leyendo, libro.estado
+  end
+
+  def test_editar_puede_quitar_edicion_y_reemplazar_autores
+    libro = Rubrika::Libro.new(
+      id: 2,
+      titulo: "El Proceso",
+      edicion: "Edición bolsillo",
+      editorial: "Alianza",
+      autores: [{ nombre: "Franz Kafka", rol: "Autor" }]
+    )
+
+    libro.editar(
+      edicion: nil,
+      autores: [{ nombre: "Franz Kafka", rol: "Colaborador", detalle_rol: "Notas" }]
+    )
+
+    assert_nil libro.edicion
+    assert_equal [{ nombre: "Franz Kafka", rol: "Colaborador", detalle_rol: "Notas" }], libro.autores
+  end
+
+  def test_editar_rechaza_campos_obligatorios_vacios_o_sin_autores
+    libro = Rubrika::Libro.new(
+      titulo: "1984",
+      editorial: "Penguin Random House",
+      autores: [{ nombre: "George Orwell", rol: "Autor" }]
+    )
+
+    assert_raises(ArgumentError) { libro.editar(titulo: "   ") }
+    assert_raises(ArgumentError) { libro.editar(editorial: "") }
+    assert_raises(ArgumentError) { libro.editar(autores: []) }
+    assert_equal "1984", libro.titulo
+  end
 end

@@ -45,6 +45,22 @@ module Rubrika
       { ok: false, message: e.message }
     end
 
+    def editar(id:, titulo: Rubrika::Libro::SIN_CAMBIO, edicion: Rubrika::Libro::SIN_CAMBIO, editorial: Rubrika::Libro::SIN_CAMBIO, autores: Rubrika::Libro::SIN_CAMBIO)
+      libro = @repositorio.buscar_por_id(id)
+      return { ok: false, message: "Libro no encontrado" } unless libro
+
+      libro.editar(
+        titulo: titulo,
+        edicion: edicion,
+        editorial: editorial,
+        autores: autores
+      )
+      actualizado = @repositorio.actualizar(libro)
+      { ok: true, data: actualizado }
+    rescue ArgumentError => e
+      { ok: false, message: e.message }
+    end
+
     def eliminar(id:)
       libro = @repositorio.buscar_por_id(id)
       return { ok: false, message: "Libro no encontrado" } unless libro
