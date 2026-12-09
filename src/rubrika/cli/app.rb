@@ -43,7 +43,7 @@ module Rubrika
       private
 
       def mostrar_menu
-        @output.puts "--- Rubrika (v0.2.0 - Asurbanipal) ---"
+        @output.puts "--- Rubrika (#{Version.to_s} - Asurbanipal) ---"
         @output.puts "1. Listar libros"
         @output.puts "2. Agregar libro"
         @output.puts "3. Buscar por título"
